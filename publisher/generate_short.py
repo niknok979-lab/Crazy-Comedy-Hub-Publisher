@@ -1,14 +1,13 @@
-import asyncio, os, subprocess
+import os, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-import edge_tts
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 OUT.mkdir(exist_ok=True)
 W, H = 1080, 1920
-VOICE = os.getenv("TTS_VOICE", "en-US-GuyNeural")
+VOICE = os.getenv("TTS_VOICE", "en-us")
 STORIES = [
 ("The Smart Fridge", ["I bought a smart fridge to make my life easier.","It started judging everything I put inside.","At midnight, I opened it for a snack.","The fridge said, You again? Seriously?","I said, I pay the bills around here.","It replied, Then pay for a gym membership.","I closed the door and felt personally attacked.","Five minutes later, it sent me a salad recipe.","I unplugged it to protect my feelings.","Now my dumb fridge and I are happy."]),
 ("The Lazy Alarm", ["My alarm clock promised to change my life.","At six, it rang like a fire truck.","I hit snooze and it went completely silent.","Then it spoke, Get up, champion.","I said, Champions need five more minutes.","It replied, You said that yesterday too.","I pulled the blanket over my head.","The alarm announced, Fine, enjoy being average.","I got up just to turn it off.","That clock is now sleeping in the garage."]),
@@ -58,22 +57,22 @@ def make_card(title, caption, idx, path):
     d.text((540,1765),"FOLLOW FOR MORE FUNNY SHORTS",font=getfont(34,True),fill=(255,220,100),anchor="mm")
     im.save(path,quality=92)
 
-async def main():
+def main():
     now=datetime.now(timezone.utc); slot=(now.hour//3)%6
     title,lines=STORIES[(now.date().toordinal()+slot)%len(STORIES)]
     work=OUT/f"work_{now.strftime('%Y%m%d_%H%M%S')}"; work.mkdir(parents=True,exist_ok=True)
     clips=[]
     for i,line in enumerate(lines):
-        img=work/f"scene_{i:02d}.jpg"; audio=work/f"scene_{i:02d}.mp3"; clip=work/f"clip_{i:02d}.mp4"
+        img=work/f"scene_{i:02d}.jpg"; audio=work/f"scene_{i:02d}.wav"; clip=work/f"clip_{i:02d}.mp4"
         make_card(title,line,i,img)
-        await edge_tts.Communicate(line,VOICE,rate="+5%").save(str(audio))
+        subprocess.run(["espeak-ng","-v",VOICE,"-s","155","-w",str(audio),line],check=True)
         cmd=["ffmpeg","-y","-loop","1","-framerate","30","-i",str(img),"-i",str(audio),"-vf","scale=1080:1920,format=yuv420p","-af","apad=pad_dur=6","-t","6","-r","30","-c:v","libx264","-preset","ultrafast","-tune","stillimage","-c:a","aac","-b:a","128k","-shortest",str(clip)]
         subprocess.run(cmd,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); clips.append(clip)
     listing=work/"concat.txt"
-    listing.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
+    listing.write_text("".join(f"file '{p.as_posix()}'\\n" for p in clips),encoding="utf-8")
     video=OUT/f"crazy_comedy_{now.strftime('%Y%m%d_%H%M%S')}.mp4"
     subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(video)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    (OUT/"metadata.txt").write_text(f"TITLE={title} 😂 | Crazy Comedy Hub\nDESCRIPTION=An original comedy short from Crazy Comedy Hub. Subscribe for more funny stories! #shorts #comedy #funny\n",encoding="utf-8")
+    (OUT/"metadata.txt").write_text(f"TITLE={title} 😂 | Crazy Comedy Hub\\nDESCRIPTION=An original comedy short from Crazy Comedy Hub. Subscribe for more funny stories! #shorts #comedy #funny\\n",encoding="utf-8")
     print(f"VIDEO_CREATED={video}")
 
-if __name__=="__main__": asyncio.run(main())
+if __name__=="__main__": main()
