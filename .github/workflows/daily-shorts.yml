@@ -23,8 +23,8 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg and offline English voice
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
       - name: Install Python packages
         run: pip install -r requirements.txt
       - name: Generate original comedy Short
