@@ -69,10 +69,10 @@ def main():
         cmd=["ffmpeg","-y","-loop","1","-framerate","30","-i",str(img),"-i",str(audio),"-vf","scale=1080:1920,format=yuv420p","-af","apad=pad_dur=6","-t","6","-r","30","-c:v","libx264","-preset","ultrafast","-tune","stillimage","-c:a","aac","-b:a","128k","-shortest",str(clip)]
         subprocess.run(cmd,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); clips.append(clip)
     listing=work/"concat.txt"
-    listing.write_text("".join(f"file '{p.as_posix()}'\\n" for p in clips),encoding="utf-8")
+    listing.write_text("".join(f"file '{p.as_posix()}'\n" for p in clips),encoding="utf-8")
     video=OUT/f"crazy_comedy_{now.strftime('%Y%m%d_%H%M%S')}.mp4"
     subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(listing),"-c","copy","-movflags","+faststart",str(video)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    (OUT/"metadata.txt").write_text(f"TITLE={title} 😂 | Crazy Comedy Hub\\nDESCRIPTION=An original comedy short from Crazy Comedy Hub. Subscribe for more funny stories! #shorts #comedy #funny\\n",encoding="utf-8")
+    (OUT/"metadata.txt").write_text(f"TITLE={title} 😂 | Crazy Comedy Hub\nDESCRIPTION=An original comedy short from Crazy Comedy Hub. Subscribe for more funny stories! #shorts #comedy #funny\n",encoding="utf-8")
     print(f"VIDEO_CREATED={video}")
 
 if __name__=="__main__": main()
