@@ -1,0 +1,45 @@
+name: Crazy Comedy Hub - Daily Shorts
+on:
+  workflow_dispatch:
+  schedule:
+    # Myanmar time (UTC+6:30): approximately 08:00, 11:00, 14:00, 17:00, 20:00, 22:30.
+    - cron: "30 1,4,7,10,13,16 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: crazy-comedy-short-publisher
+  cancel-in-progress: false
+jobs:
+  make-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+      - name: Generate original comedy Short
+        run: python publisher/generate_short.py
+      - name: Upload to YouTube when OAuth secrets exist
+        if: \${{ secrets.YOUTUBE_CLIENT_SECRET_JSON != '' && secrets.YOUTUBE_REFRESH_TOKEN != '' }}
+        env:
+          YOUTUBE_CLIENT_SECRET_JSON: \${{ secrets.YOUTUBE_CLIENT_SECRET_JSON }}
+          YOUTUBE_REFRESH_TOKEN: \${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: unlisted
+        run: python publisher/upload_youtube.py
+      - name: Save video artifact until YouTube OAuth is ready
+        if: \${{ secrets.YOUTUBE_CLIENT_SECRET_JSON == '' || secrets.YOUTUBE_REFRESH_TOKEN == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: crazy-comedy-short-\${{ github.run_id }}
+          path: output/*.mp4
+          retention-days: 3
